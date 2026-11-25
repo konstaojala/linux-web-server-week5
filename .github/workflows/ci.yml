@@ -56,8 +56,9 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/week5_actions
+          printf '%s' "$DEPLOY_KEY" | base64 --decode > ~/.ssh/week5_actions
           chmod 600 ~/.ssh/week5_actions
+          ssh-keygen -y -f ~/.ssh/week5_actions > /dev/null
 
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
