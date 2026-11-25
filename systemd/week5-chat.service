@@ -1,0 +1,22 @@
+[Unit]
+Description=Week 5 Local AI Chat
+Wants=network-online.target
+After=network-online.target mariadb.service ollama.service
+
+[Service]
+Type=simple
+User=week5chat
+Group=week5chat
+WorkingDirectory=/opt/week5-chat
+EnvironmentFile=/etc/week5-chat.env
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/week5-chat/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5002 --timeout 180 app:app
+
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

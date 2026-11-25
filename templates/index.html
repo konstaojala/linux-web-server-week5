@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Week 5 - Local AI chat</title>
+
+    <style>
+        body {
+            background: #111;
+            color: #eee;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        main {
+            max-width: 760px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #d4af37;
+            text-align: center;
+        }
+
+        .description {
+            text-align: center;
+            color: #bbb;
+        }
+
+        #messages {
+            background: #1b1b1b;
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 20px;
+            height: 380px;
+            overflow-y: auto;
+            margin: 25px 0 15px;
+        }
+
+        .message {
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .user {
+            background: #243b30;
+        }
+
+        .assistant {
+            background: #303030;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #555;
+            border-radius: 6px;
+            background: #222;
+            color: white;
+        }
+
+        button {
+            background: #d4af37;
+            color: #111;
+            border: 0;
+            border-radius: 6px;
+            padding: 12px 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        #newChat {
+            margin-top: 15px;
+            background: #333;
+            color: #75d68b;
+        }
+
+        #status {
+            color: #aaa;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        footer {
+            text-align: center;
+            color: #aaa;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+    <h1>Week 5 - Local AI chat</h1>
+
+    <p class="description">
+        Chat with an AI model running locally on my cPouta server.
+    </p>
+
+    <p class="description">
+        Model: Qwen 2.5 (0.5B) | Ollama | Flask | MariaDB
+    </p>
+
+    <div id="messages" aria-live="polite"></div>
+
+    <form id="chatForm">
+        <input
+            id="messageInput"
+            type="text"
+            placeholder="Write your message..."
+            maxlength="2000"
+            required
+        >
+        <button id="sendButton" type="submit">Send</button>
+    </form>
+
+    <p id="status"></p>
+
+    <button id="newChat" type="button">
+        New Conversation
+    </button>
+
+    <footer>
+        <p>Linux Web Server - Week 5</p>
+        <p>AI responses are generated locally on Server A.</p>
+    </footer>
+</main>
+
+<script>
+    const basePath = window.location.pathname;
+    const messages = document.getElementById("messages");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const newButton = document.getElementById("newChat");
+    const statusText = document.getElementById("status");
+
+    function addMessage(role, content) {
+        const element = document.createElement("div");
+        element.className = "message " + role;
+        element.textContent =
+            (role === "user" ? "You: " : "AI: ") + content;
+
+        messages.appendChild(element);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function loadHistory() {
+        try {
+            const response = await fetch(basePath + "api/history");
+            if (!response.ok) throw new Error("Could not load history");
+
+            const data = await response.json();
+
+            for (const message of data.messages) {
+                addMessage(message.role, message.content);
+            }
+        } catch (error) {
+            statusText.textContent = error.message;
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const text = input.value.trim();
+        if (!text) return;
+
+        sendButton.disabled = true;
+        newButton.disabled = true;
+        input.disabled = true;
+        input.value = "";
+
+        addMessage("user", text);
+        statusText.textContent = "AI is thinking...";
+
+        try {
+            const response = await fetch(basePath + "api/chat", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({message: text})
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Chat request failed");
+            }
+
+            addMessage("assistant", data.reply);
+            statusText.textContent = "";
+        } catch (error) {
+            statusText.textContent = "Error: " + error.message;
+        } finally {
+            sendButton.disabled = false;
+            newButton.disabled = false;
+            input.disabled = false;
+            input.focus();
+        }
+    });
+
+    newButton.addEventListener("click", async () => {
+        newButton.disabled = true;
+
+        try {
+            const response = await fetch(basePath + "api/new", {
+                method: "POST"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not start a new conversation");
+            }
+
+            messages.replaceChildren();
+            statusText.textContent = "New conversation started.";
+        } catch (error) {
+            statusText.textContent = error.message;
+        } finally {
+            newButton.disabled = false;
+        }
+    });
+
+    loadHistory();
+</script>
+</body>
+</html>
