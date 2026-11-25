@@ -30,3 +30,55 @@ jobs:
 
       - name: Run automated tests
         run: python -m pytest tests/ -v
+
+  deploy:
+    name: Deploy Week 5
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: week5-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Configure deployment SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.WEEK5_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.WEEK5_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/week5_actions
+          chmod 600 ~/.ssh/week5_actions
+
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload Week 5 application
+        run: |
+          rsync -azR \
+            -e "ssh -i $HOME/.ssh/week5_actions -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            app.py \
+            requirements.txt \
+            templates/index.html \
+            nginx/week5-chat.conf \
+            systemd/week5-chat.service \
+            week5deploy@193.166.24.178:/home/week5deploy/staging/
+
+      - name: Deploy and verify running commit
+        run: |
+          ssh \
+            -i "$HOME/.ssh/week5_actions" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            week5deploy@193.166.24.178 \
+            "sudo -n /usr/local/sbin/week5-deploy $GITHUB_SHA"
