@@ -1,4 +1,4 @@
-# Linux Web Server — Week 5
+# Linux web server week 5
 ## Local AI chat with CI/CD
 
 This project runs an AI chat application on my CSC cPouta Ubuntu server.
@@ -11,9 +11,9 @@ This project runs an AI chat application on my CSC cPouta Ubuntu server.
 - Nginx reverse proxy
 - Github actions for automated testing and deployment
 
-## Chat URLs
+## Chat URL
 
-- http://193.166.24.178/week5/
+http://193.166.24.178/week5/
 
 ## CI/CD
 
@@ -29,7 +29,7 @@ Application passwords and SSH private keys are stored outside this repository.
 
 The Week 5 AI chat runs on server A.
 
-Chat conversations are stored in the `week5_chat`
+Chat conversations are stored in week5_chat
 MariaDB database on server A.
 
 Because MariaDB replication was configured during Week 4,
@@ -37,9 +37,9 @@ the Week 5 database is also replicated to server B.
 
 I verified that:
 
-- The `week5_chat` database exists on server B.
+- The week5_chat database exists on server B.
 - MariaDB replication is running successfully.
-- Both replication threads report `Yes`.
+- Both replication threads report "Yes".
 
 Server B is configured as a read-only replica.
 The AI chat application connects only to server A
@@ -53,24 +53,6 @@ but it does not replace independent database backups.
 ## Application Architecture
 
 The AI chat runs on server A in CSC cPouta.
-
-Request flow:
-
-Browser
-  |
-  v
-Nginx (port 80)
-  |
-  v
-Flask + Gunicorn (127.0.0.1:5002)
-  |
-  +----> Ollama (127.0.0.1:11434)
-  |      Model: qwen2.5:0.5b
-  |
-  +----> MariaDB (week5_chat)
-               |
-               v
-          Server B replica
 
 The browser sends chat messages to Flask through Nginx.
 Flask sends the messages to the local Ollama model and
